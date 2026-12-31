@@ -1,0 +1,48 @@
+name: Deploy website to GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch: # Actions ট্যাব থেকে হাতে চালানোর জন্য
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Create index.html if missing
+        run: |
+          if [ ! -f index.html ]; then
+            first=$(find . -maxdepth 1 -name '*.html' | sort | head -n 1)
+            if [ -z "$first" ]; then
+              echo "No HTML file found"
+              exit 1
+            fi
+            cp "$first" index.html
+          fi
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: "." # index.html কোনো ফোল্ডারে থাকলে সেই ফোল্ডারের নাম দিন
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
